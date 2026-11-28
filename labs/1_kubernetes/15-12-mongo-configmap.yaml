@@ -22,11 +22,14 @@ data:
     echo "connected to local."
 
     if [[ "${HOSTNAME}" == 'mongo-0' ]]; then
-      # rs.status() fails if the replica set is not initialized yet:
-      # this keeps the script idempotent when the pod restarts
+      # Initiate the replica set only if it was never initialized: this keeps
+      # the script idempotent when the pod restarts. Just after a restart,
+      # rs.status() also fails for a few seconds ("not a member of it"), while
+      # mongod finds itself in the configuration: this must not initiate a new one.
       echo "initializing replica set"
       mongosh --quiet --eval '
         try { rs.status() } catch (e) {
+          if (e.codeName != "NotYetInitialized") { throw e }
           rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongo-0.mongo:27017"}]})
         }'
     else

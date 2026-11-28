@@ -7,5 +7,8 @@ spec:
   - port: 27017
     name: peer
   clusterIP: None
+  # The members must resolve each other before they are Ready (see the
+  # readinessProbe of the StatefulSet): publish the DNS of the not-ready pods too
+  publishNotReadyAddresses: true
   selector:
     app: mongo

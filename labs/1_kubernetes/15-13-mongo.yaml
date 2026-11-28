@@ -24,6 +24,17 @@ spec:
         ports:
         - containerPort: 27017
           name: web
+        # Ready = member of the replica set (PRIMARY or SECONDARY): a rolling
+        # update waits for each member to rejoin before it restarts the next one
+        readinessProbe:
+          exec:
+            command:
+            - mongosh
+            - --quiet
+            - --eval
+            - 'quit(db.hello().isWritablePrimary || db.hello().secondary ? 0 : 1)'
+          periodSeconds: 5
+          timeoutSeconds: 5
       - name: init-mongo
         image: docker.io/library/mongo:7.0.43
         command:
